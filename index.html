@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Excel Merge Tool</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --background: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #cbd5e1;
+      --border-focus: #818cf8;
+      --success: #10b981;
+      --success-bg: #ecfdf5;
+      --error: #ef4444;
+      --error-bg: #fef2f2;
+    }
+
+    body { 
+      background: var(--background); 
+      min-height: 100vh; 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+      padding: 40px 20px; 
+    }
+
+    /* Giao diện chính */
+    .container { 
+      width: 100%; 
+      max-width: 900px; /* Mở rộng chiều rộng để chia làm 2 cột */
+      background: var(--card-bg); 
+      padding: 40px; 
+      border-radius: 20px; 
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.04); 
+    }
+
+    h1 { 
+      text-align: center; 
+      margin-bottom: 35px; 
+      color: var(--text-main); 
+      font-size: 32px; 
+      font-weight: 800;
+      letter-spacing: -1px;
+      text-transform: uppercase;
+      background: linear-gradient(to right, #4f46e5, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      margin-bottom: 30px;
+    }
+
+    @media (max-width: 768px) {
+      .grid-layout { grid-template-columns: 1fr; gap: 20px; }
+    }
+
+    .column-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-group { margin-bottom: 20px; }
+    
+    label { 
+      display: block; 
+      margin-bottom: 8px; 
+      font-weight: 600; 
+      color: #334155; 
+      font-size: 14px; 
+    }
+
+    .file-dropzone {
+      position: relative;
+      border: 2px dashed var(--border);
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 25px 15px;
+      text-align: center;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .file-dropzone:hover {
+      border-color: var(--primary);
+      background: #f5f3ff;
+    }
+
+    /* Khi file đã được nạp */
+    .file-dropzone.has-file {
+      border-color: var(--success);
+      background: #f0fdf4;
+    }
+
+    .file-dropzone input[type="file"] {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .dropzone-icon {
+      font-size: 28px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .dropzone-text {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+      word-break: break-all;
+    }
+
+    select { 
+      width: 100%; 
+      padding: 13px 16px; 
+      border: 1px solid var(--border); 
+      border-radius: 10px; 
+      font-size: 14px; 
+      background: white; 
+      outline: none; 
+      color: var(--text-main);
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 16px center;
+      background-size: 16px;
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      transition: all 0.2s ease;
+    }
+    
+    select:focus { 
+      border-color: var(--border-focus); 
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+    }
+
+    /* Nút bấm lớn kích thước full-width nằm ở dưới cùng */
+    .action-area {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 25px;
+    }
+
+    button { 
+      width: 100%; 
+      padding: 16px; 
+      border: none; 
+      background: var(--primary); 
+      color: white; 
+      font-size: 16px; 
+      border-radius: 12px; 
+      cursor: pointer; 
+      font-weight: 700; 
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+      transition: all 0.2s ease;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    button:hover { 
+      background: var(--primary-hover); 
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.4);
+    }
+    
+    button:active { transform: translateY(0); }
+    
+    button:disabled { 
+      background: #cbd5e1; 
+      box-shadow: none;
+      cursor: not-allowed; 
+      transform: none;
+    }
+
+    /* Hộp thoại thông báo bắt mắt */
+    .status { 
+      margin-top: 20px; 
+      text-align: center; 
+      font-weight: 600; 
+      font-size: 14px; 
+      padding: 14px;
+      border-radius: 10px;
+      display: none;
+    }
+    
+    .status.success, .status.error {
+      display: block;
+      animation: slideDown 0.3s ease;
+    }
+    
+    .success { 
+      color: var(--success); 
+      background: var(--success-bg);
+      border: 1px solid rgba(16, 185, 129, 0.2);
+    }
+    
+    .error { 
+      color: var(--error); 
+      background: var(--error-bg);
+      border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>TOOL GỘP FILE EXCEL</h1>
+
+    <div class="grid-layout">
+      <div>
+        <div class="column-title">📁 Bước 1 & 2: Chọn tài liệu đầu vào</div>
+        
+        <div class="form-group">
+          <label>1. File Gốc (File 1 - Giữ nguyên thứ tự dòng)</label>
+          <div class="file-dropzone" id="zone-file1">
+            <span class="dropzone-icon">📊</span>
+            <span class="dropzone-text" id="txt-file1">Nhấp hoặc kéo thả File 1 vào đây</span>
+            <input type="file" id="file1" accept=".xlsx,.xls"/>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>2. File Nguồn dữ liệu (File 2)</label>
+          <div class="file-dropzone" id="zone-file2">
+            <span class="dropzone-icon">📥</span>
+            <span class="dropzone-text" id="txt-file2">Nhấp hoặc kéo thả File 2 vào đây</span>
+            <input type="file" id="file2" accept=".xlsx,.xls"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- CỘT PHẢI: ĐỐI CHIẾU CỘT -->
+      <div>
+        <div class="column-title">⚙️ Bước 3, 4 & 5: Cấu hình VLOOKUP</div>
+
+        <div class="form-group">
+          <label>3. Cột chứa mã đối chiếu ở File Gốc (File 1)</label>
+          <select id="file1Key">
+            <option value="">-- Vui lòng chọn File 1 trước --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>4. Cột chứa mã đối chiếu ở File Nguồn (File 2)</label>
+          <select id="file2Key">
+            <option value="">-- Vui lòng chọn File 2 trước --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>5. Cột dữ liệu cần lấy từ File Nguồn (File 2)</label>
+          <select id="targetColumn">
+            <option value="">-- Vui lòng chọn File 2 trước --</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- KHU VỰC THỰC THI -->
+    <div class="action-area">
+      <button id="submitBtn">
+        <span>⚡ Xuất File Kết Quả</span>
+      </button>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+
+  <script>
+    const file1Input = document.getElementById('file1');
+    const file2Input = document.getElementById('file2');
+    const file1KeySelect = document.getElementById('file1Key');
+    const file2KeySelect = document.getElementById('file2Key');
+    const targetColumnSelect = document.getElementById('targetColumn');
+    const submitBtn = document.getElementById('submitBtn');
+    const statusDiv = document.getElementById('status');
+
+    // Thêm hiệu ứng UI hiển thị tên file khi người dùng chọn file
+    file1Input.addEventListener('change', (e) => {
+      const zone = document.getElementById('zone-file1');
+      const text = document.getElementById('txt-file1');
+      if(e.target.files.length > 0) {
+        zone.classList.add('has-file');
+        text.innerText = " Đã chọn: " + e.target.files[0].name;
+      } else {
+        zone.classList.remove('has-file');
+        text.innerText = "Nhấp hoặc kéo thả File 1 vào đây";
+      }
+    });
+
+    file2Input.addEventListener('change', (e) => {
+      const zone = document.getElementById('zone-file2');
+      const text = document.getElementById('txt-file2');
+      if(e.target.files.length > 0) {
+        zone.classList.add('has-file');
+        text.innerText = " Đã chọn: " + e.target.files[0].name;
+      } else {
+        zone.classList.remove('has-file');
+        text.innerText = "Nhấp hoặc kéo thả File 2 vào đây";
+      }
+    });
+
+    // Hàm đọc dòng tiêu đề thông minh tại giao diện Frontend
+    function getExcelHeaders(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            const json = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+            
+            let headers = [];
+            // Quét tìm dòng chứa nhiều dữ liệu hoặc chứa từ khóa lọc bảng để làm tiêu đề
+            for (let i = 0; i < Math.min(json.length, 15); i++) {
+              const row = json[i];
+              if (row && row.length > 0) {
+                const cleanRow = row.filter(cell => cell !== undefined && cell !== null && cell.toString().trim() !== '');
+                if (cleanRow.length > headers.length) {
+                  headers = row;
+                }
+              }
+            }
+            if (headers.length === 0) headers = json[0] || [];
+            resolve(headers);
+          } catch (err) { reject(err); }
+        };
+        reader.onerror = (err) => reject(err);
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    file1Input.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      file1KeySelect.innerHTML = '<option value="">Đang phân tích danh sách cột...</option>';
+      try {
+        const headers = await getExcelHeaders(file);
+        file1KeySelect.innerHTML = '<option value="">-- Chọn cột định danh File 1 --</option>';
+        headers.forEach(header => {
+          if (header !== undefined && header !== null && header.toString().trim() !== '') {
+            const val = header.toString().trim();
+            const option = document.createElement('option');
+            option.value = val; option.textContent = val;
+            file1KeySelect.appendChild(option);
+          }
+        });
+      } catch (error) { file1KeySelect.innerHTML = '<option value="">Lỗi đọc file 1</option>'; }
+    });
+
+    file2Input.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      file2KeySelect.innerHTML = '<option value="">Đang đọc...</option>';
+      targetColumnSelect.innerHTML = '<option value="">Đang đọc...</option>';
+      try {
+        const headers = await getExcelHeaders(file);
+        file2KeySelect.innerHTML = '<option value="">-- Chọn cột định danh File 2 --</option>';
+        targetColumnSelect.innerHTML = '<option value="">-- Chọn cột thông tin cần lấy --</option>';
+        headers.forEach(header => {
+          if (header !== undefined && header !== null && header.toString().trim() !== '') {
+            const val = header.toString().trim();
+            const opt1 = document.createElement('option'); opt1.value = val; opt1.textContent = val;
+            file2KeySelect.appendChild(opt1);
+            const opt2 = document.createElement('option'); opt2.value = val; opt2.textContent = val;
+            targetColumnSelect.appendChild(opt2);
+          }
+        });
+      } catch (error) { console.error(error); }
+    });
+
+    submitBtn.addEventListener('click', async () => {
+      const file1 = file1Input.files[0];
+      const file2 = file2Input.files[0];
+      const file1Key = file1KeySelect.value;
+      const file2Key = file2KeySelect.value;
+      const targetColumn = targetColumnSelect.value;
+
+      if (!file1 || !file2 || !file1Key || !file2Key || !targetColumn) {
+        statusDiv.innerHTML = "Vui lòng chọn đầy đủ file và cấu hình các trường đối chiếu!";
+        statusDiv.className = "status error";
+        return;
+      }
+
+      try {
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Đang xử lý...";
+        statusDiv.innerHTML = "";
+
+        const formData = new FormData();
+        formData.append("file1", file1);
+        formData.append("file2", file2);
+        formData.append("file1_key", file1Key);
+        formData.append("file2_key", file2Key);
+        formData.append("target_column", targetColumn);
+
+        const response = await fetch("http://127.0.0.1:5000/merge", { method: "POST", body: formData });
+
+        if (!response.ok) {
+          const errData = await response.json();
+          throw new Error(errData.error || "Gặp lỗi xử lý tại Server.");
+        }
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        const timestamp = new Date().toISOString().slice(0,19).replace(/[-T:]/g,"_");
+        a.download = `ket_qua_vlookup_${timestamp}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        statusDiv.innerHTML = "Đã dóng hàng dữ liệu và tải file kết quả thành công!";
+        statusDiv.className = "status success";
+      } catch (error) {
+        statusDiv.innerHTML = error.message;
+        statusDiv.className = "status error";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = "Xuất File Kết Quả";
+      }
+    });
+  </script>
+</body>
+</html>
