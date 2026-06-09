@@ -71,11 +71,9 @@ def merge_excel():
         if file1_key not in df1.columns or file2_key not in df2.columns or target_column not in df2.columns:
             return jsonify({"error": "Không tìm thấy cấu hình tên cột trong file Excel"}), 400
 
-        # Tạo bản đồ dữ liệu từ File 2
         df2_unique = df2[df2[file2_key] != ''].drop_duplicates(subset=[file2_key], keep='last')
         mapping = dict(zip(df2_unique[file2_key], df2_unique[target_column]))
 
-        # 3. DÙNG OPENPYXL ĐỂ GHI ĐÈ GIỮ NGUYÊN ĐỊNH DẠNG FILE 1
         wb1 = openpyxl.load_workbook(file1_path)
         ws1 = wb1.worksheets[0]
 
@@ -91,7 +89,6 @@ def merge_excel():
             if cell_value == target_column:
                 target_col_idx = col_idx
 
-        # Nếu cột cần điền dữ liệu (target_column) chưa có sẵn ở File 1, tiến hành tạo mới cột ở cuối bảng
         if target_col_idx is None:
             target_col_idx = ws1.max_column + 1
             new_header_cell = ws1.cell(row=excel_header_row, column=target_col_idx, value=target_column)
