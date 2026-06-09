@@ -3,7 +3,7 @@ from flask_cors import CORS
 import pandas as pd
 import os
 import openpyxl
-from copy import copy  # Thêm thư viện copy để xử lý sao chép style an toàn
+from copy import copy
 from werkzeug.utils import secure_filename
 from datetime import datetime
 
@@ -59,11 +59,9 @@ def merge_excel():
         file1.save(file1_path)
         file2.save(file2_path)
 
-        # 1. Tìm vị trí dòng tiêu đề của cả 2 file
         file1_header_idx = find_header_index(file1_path, file1_key)
         file2_header_idx = find_header_index(file2_path, file2_key)
 
-        # 2. Đọc file bằng Pandas để xử lý logic Map dữ liệu nhanh
         df1 = pd.read_excel(file1_path, skiprows=file1_header_idx, dtype=str)
         df2 = pd.read_excel(file2_path, skiprows=file2_header_idx, dtype=str)
 
@@ -98,7 +96,6 @@ def merge_excel():
             target_col_idx = ws1.max_column + 1
             new_header_cell = ws1.cell(row=excel_header_row, column=target_col_idx, value=target_column)
 
-            # ĐÃ SỬA: Sử dụng hàm copy() độc lập để sao chép style an toàn, tránh lỗi StyleProxy
             if file1_key_col_idx:
                 source_cell = ws1.cell(row=excel_header_row, column=file1_key_col_idx)
                 if source_cell.font:
@@ -110,7 +107,6 @@ def merge_excel():
                 if source_cell.alignment:
                     new_header_cell.alignment = copy(source_cell.alignment)
 
-        # Duyệt qua các dòng dữ liệu để đổ thông tin dóng hàng từ mapping vào ô
         updated_count = 0
         start_data_row = excel_header_row + 1
 
@@ -127,7 +123,6 @@ def merge_excel():
 
         print(f"--> [Thành công] Đã ghi đè dữ liệu cho {updated_count} dòng và bảo lưu định dạng gốc.")
 
-        # 4. Lưu kết quả ra file mới
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         output_filename = f"ket_qua_{timestamp}.xlsx"
         output_path = os.path.join(UPLOAD_FOLDER, output_filename)
